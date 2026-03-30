@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen de Geografía - Simulación UNAM</title>
+    <style>
+        :root {
+            --verde-unam: #2e7d32;
+            --verde-claro: #e8f5e9;
+            --dorado-unam: #c5a059;
+            --blanco: #ffffff;
+            --gris-suave: #f4f4f4;
+            --rojo: #d32f2f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--gris-suave);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        #quiz-container {
+            background-color: var(--blanco);
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-top: 8px solid var(--verde-unam);
+        }
+
+        h1, h2 {
+            color: var(--verde-unam);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--verde-unam);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #1b5e20;
+        }
+
+        #timer {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--rojo);
+            text-align: right;
+            margin-bottom: 10px;
+        }
+
+        .pregunta-card {
+            margin-top: 20px;
+        }
+
+        .opcion-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: var(--verde-claro);
+            color: #333;
+            margin-bottom: 10px;
+            padding: 15px;
+            border: 1px solid #c8e6c9;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .opcion-btn:hover {
+            background: #c8e6c9;
+        }
+
+        .opcion-btn.selected {
+            background: var(--dorado-unam);
+            color: white;
+            border-color: var(--dorado-unam);
+        }
+
+        /* Resultados */
+        .resultado-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .correcto { background-color: #c8e6c9; border-color: #2e7d32; }
+        .incorrecto { background-color: #ffcdd2; border-color: #d32f2f; }
+
+        .header-examen {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gris-suave);
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="setup-screen">
+        <h1>Examen de Ingreso Geografía</h1>
+        <p style="text-align:center">Temas: Regiones Naturales, Clima y Recursos.</p>
+        <div class="input-group">
+            <label>Nombre Completo del Alumno:</label>
+            <input type="text" id="nombre-alumno" placeholder="Ej. Juan Pérez López">
+        </div>
+        <div class="input-group">
+            <label>Número de Cuenta:</label>
+            <input type="number" id="num-cuenta" placeholder="Ej. 315000000">
+        </div>
+        <button onclick="iniciarExamen()">Comenzar Examen</button>
+    </div>
+
+    <div id="exam-screen" class="hidden">
+        <div class="header-examen">
+            <span id="progreso">Pregunta 1 de 50</span>
+            <div id="timer">Tiempo: 65s</div>
+        </div>
+        <div id="pregunta-container" class="pregunta-card">
+            <h3 id="texto-pregunta">Cargando pregunta...</h3>
+            <div id="opciones-container"></div>
+        </div>
+        <button id="btn-siguiente" style="margin-top:20px;" onclick="procesarSiguiente()">Siguiente Pregunta</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2>Resultados del Examen</h2>
+        <div id="info-final" style="margin-bottom: 20px; line-height: 1.6;"></div>
+        <div id="lista-resultados"></div>
+        <button onclick="descargarTXT()" style="background-color: #333; margin-top:20px;">Descargar Resultados (.txt)</button>
+    </div>
+</div>
+
+<script>
+    const preguntas = [
+        { q: "¿Cuál es el factor del clima que se refiere a la distancia de un punto respecto al ecuador?", a: "Latitud", ops: ["Latitud", "Altitud", "Continentalidad", "Corrientes marinas"] },
+        { q: "¿Qué clasificación climática es la más utilizada en los exámenes de geografía, dividiendo al mundo en grupos A, B, C, D y E?", a: "Köppen", ops: ["Köppen", "Strahler", "Thornthwaite", "Miller"] },
+        { q: "La región natural caracterizada por lluvias todo el año, temperaturas elevadas y vegetación de selva perennifolia es:", a: "Selva Tropical", ops: ["Selva Tropical", "Sabana", "Estepa", "Tundra"] },
+        { q: "¿Cuál es el tipo de clima (según Köppen) predominante en las regiones de desierto?", a: "BW", ops: ["BW", "Af", "Cs", "ET"] },
+        { q: "Región natural que se localiza en las latitudes polares y presenta suelos congelados (permafrost).", a: "Tundra", ops: ["Tundra", "Taiga", "Pradera", "Bosque de Coníferas"] },
+        { q: "En México, ¿cuál es la región natural que predomina en la Península de Yucatán?", a: "Selva subhúmeda", ops: ["Selva subhúmeda", "Matorral xerófilo", "Bosque de Niebla", "Estepa"] },
+        { q: "Factor que modifica el clima haciendo que a mayor elevación la temperatura disminuya.", a: "Altitud", ops: ["Altitud", "Latitud", "Relieve", "Presión"] },
+        { q: "¿Qué recurso natural se considera 'no renovable'?", a: "Petróleo", ops: ["Petróleo", "Energía Eólica", "Madera", "Agua dulce"] },
+        { q: "¿Cuál es la principal actividad económica que transforma los recursos naturales en productos elaborados?", a: "Industria secundaria", ops: ["Industria secundaria", "Agricultura", "Comercio", "Minería"] },
+        { q: "¿Qué fenómeno meteorológico representa un riesgo mayor para las costas del Golfo de México durante el verano y otoño?", a: "Huracanes", ops: ["Huracanes", "Heladas", "Tornados", "Sequías"] },
+        { q: "La degradación de los suelos en zonas áridas debido a la actividad humana se denomina:", a: "Desertificación", ops: ["Desertificación", "Deforestación", "Erosión hídrica", "Salinización"] },
+        { q: "Región natural de clima templado con lluvias en verano, típica del centro de México.", a: "Bosque Mixto", ops: ["Bosque Mixto", "Desierto", "Sabana", "Taiga"] },
+        { q: "¿Cuál es el principal gas de efecto invernadero producto de la quema de combustibles fósiles?", a: "Dióxido de carbono", ops: ["Dióxido de carbono", "Metano", "Ozono", "Nitrógeno"] },
+        { q: "La 'Taiga' o bosque de coníferas se localiza principalmente en:", a: "Canadá y Rusia", ops: ["Canadá y Rusia", "Brasil y Congo", "Australia", "México y Centroamérica"] },
+        { q: "Las corrientes marinas cálidas ayudan a:", a: "Aumentar la humedad y temperatura en las costas", ops: ["Aumentar la humedad y temperatura en las costas", "Crear desiertos", "Disminuir la lluvia", "Congelar los puertos"] },
+        { q: "Recurso natural cuya tasa de regeneración es superior a su consumo.", a: "Recurso Renovable", ops: ["Recurso Renovable", "Recurso No Renovable", "Inagotable", "Fósil"] },
+        { q: "¿Qué región natural de México se ha visto más alterada por la ganadería extensiva en Veracruz?", a: "Selva Tropical", ops: ["Selva Tropical", "Desierto de Sonora", "Sierra Madre", "Tundra Alpina"] },
+        { q: "Los ciclones tropicales que alcanzan vientos de más de 118 km/h se llaman:", a: "Huracanes", ops: ["Huracanes", "Depresiones", "Tormentas", "Vientos alisios"] },
+        { q: "La zona de convergencia intertropical se caracteriza por:", a: "Bajas presiones y lluvias constantes", ops: ["Bajas presiones y lluvias constantes", "Altas presiones y sequías", "Vientos polares", "Cielos despejados"] },
+        { q: "¿Cuál es el clima identificado con la letra 'E'?", a: "Polar", ops: ["Polar", "Seco", "Tropical", "Templado"] },
+        { q: "Mineral que México produce en primer lugar a nivel mundial.", a: "Plata", ops: ["Plata", "Oro", "Cobre", "Hierro"] },
+        { q: "La mayor concentración de población en México se encuentra en:", a: "Zona centro", ops: ["Zona centro", "Zona norte", "Península de Baja California", "Costas del Pacífico"] },
+        { q: "Fenómeno que provoca lluvias intensas e inundaciones en la costa oeste de Sudamérica y sequías en Australia.", a: "El Niño", ops: ["El Niño", "La Niña", "Monzón", "Frente Frío"] },
+        { q: "Región natural plana, con pastos altos y pocos árboles, común en África.", a: "Sabana", ops: ["Sabana", "Selva", "Estepa", "Desierto"] },
+        { q: "Principal causa de la pérdida de biodiversidad en el mundo.", a: "Destrucción de hábitats", ops: ["Destrucción de hábitats", "Erupciones volcánicas", "Migración animal", "Radiación solar"] },
+        { q: "El clima templado con lluvias en invierno es característico de:", a: "Región Mediterránea", ops: ["Región Mediterránea", "Amazonia", "Desierto del Sahara", "Siberia"] },
+        { q: "¿Cuál de estos es un recurso energético limpio?", a: "Geotermia", ops: ["Geotermia", "Carbón", "Gas Natural", "Energía Nuclear de Fisión"] },
+        { q: "La 'Estepa' se diferencia del 'Desierto' porque:", a: "Recibe un poco más de lluvia y tiene pastos cortos", ops: ["Recibe un poco más de lluvia y tiene pastos cortos", "Es más calurosa", "No tiene vegetación", "Está cerca del mar"] },
+        { q: "¿Qué estado de México tiene mayor riesgo de incendios forestales por sequía extrema?", a: "Chihuahua", ops: ["Chihuahua", "Tabasco", "Chiapas", "Yucatán"] },
+        { q: "La capa de la atmósfera donde ocurre la mayoría de los fenómenos meteorológicos.", a: "Troposfera", ops: ["Troposfera", "Estratosfera", "Mesosfera", "Exosfera"] },
+        { q: "País con mayor extensión de Bosque de Coníferas.", a: "Rusia", ops: ["Rusia", "Brasil", "Egipto", "India"] },
+        { q: "Relación entre el hombre y la naturaleza que busca no comprometer recursos futuros.", a: "Desarrollo Sustentable", ops: ["Desarrollo Sustentable", "Capitalismo", "Explotación", "Globalización"] },
+        { q: "¿Cuál es la función de la capa de Ozono?", a: "Filtrar rayos ultravioleta", ops: ["Filtrar rayos ultravioleta", "Mantener el oxígeno", "Producir lluvia", "Regular mareas"] },
+        { q: "Región natural que actúa como pulmón del planeta y regula el ciclo del carbono.", a: "Selva", ops: ["Selva", "Estepa", "Desierto", "Tundra"] },
+        { q: "Principal contaminante de mantos freáticos en zonas agrícolas.", a: "Fertilizantes y pesticidas", ops: ["Fertilizantes y pesticidas", "Dióxido de carbono", "Basura orgánica", "Ruido"] },
+        { q: "¿Qué letra representa los climas secos en Köppen?", a: "B", ops: ["B", "A", "C", "D"] },
+        { q: "Efecto del relieve que obliga a las masas de aire a subir y enfriarse, provocando lluvia.", a: "Lluvia orográfica", ops: ["Lluvia orográfica", "Lluvia convectiva", "Lluvia frontal", "Lluvia monzónica"] },
+        { q: "El suelo 'Chernozem' es característico de:", a: "Praderas", ops: ["Praderas", "Selvas", "Desiertos", "Pantanos"] },
+        { q: "Mineral no metálico usado ampliamente en la construcción.", a: "Yeso", ops: ["Yeso", "Plomo", "Zinc", "Plata"] },
+        { q: "La pesca es una actividad económica de tipo:", a: "Primaria", ops: ["Primaria", "Secundaria", "Terciaria", "Cuaternaria"] },
+        { q: "Estado de México con mayor biodiversidad.", a: "Oaxaca", ops: ["Oaxaca", "Sonora", "Nuevo León", "Tlaxcala"] },
+        { q: "Región natural donde habitan animales como el oso polar y el caribú.", a: "Tundra", ops: ["Tundra", "Sabana", "Selva", "Desierto"] },
+        { q: "Principal riesgo meteorológico en el noroeste de México.", a: "Sequía", ops: ["Sequía", "Tsunamis", "Terremotos", "Nevadas"] },
+        { q: "Factor climático que explica por qué Londres es más cálido que ciudades en la misma latitud en Canadá.", a: "Corriente del Golfo", ops: ["Corriente del Golfo", "Altitud", "Longitud", "Vegetación"] },
+        { q: "Un ejemplo de recurso inagotable es:", a: "Luz solar", ops: ["Luz solar", "Agua potable", "Gas", "Suelo agrícola"] },
+        { q: "Consecuencia directa del calentamiento global en los océanos.", a: "Aumento del nivel del mar", ops: ["Aumento del nivel del mar", "Disminución de salinidad", "Más peces", "Mareas bajas"] },
+        { q: "¿Cómo se llama el viento estacional que afecta principalmente al sur de Asia?", a: "Monzón", ops: ["Monzón", "Siroco", "Mistral", "Alisio"] },
+        { q: "La tala inmoderada de árboles provoca:", a: "Erosión del suelo", ops: ["Erosión del suelo", "Más lluvia", "Enriquecimiento de nutrientes", "Biodiversidad"] },
+        { q: "Clima predominante en las altas montañas de México.", a: "Frío", ops: ["Frío", "Cálido", "Seco", "Húmedo"] },
+        { q: "Institución en México que monitorea fenómenos meteorológicos.", a: "SMN", ops: ["SMN", "INEGI", "UNAM", "CENAPRED"] }
+    ];
+
+    let indiceActual = 0;
+    let tiempoRestante = 65;
+    let timerId;
+    let respuestasAlumno = [];
+    let inicioExamenTime;
+    let inicioPreguntaTime;
+
+    function iniciarExamen() {
+        const nombre = document.getElementById('nombre-alumno').value;
+        const cuenta = document.getElementById('num-cuenta').value;
+
+        if (!nombre || !cuenta) {
+            alert("Por favor ingresa nombre y número de cuenta.");
+            return;
+        }
+
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('exam-screen').classList.remove('hidden');
+        
+        inicioExamenTime = Date.now();
+        mostrarPregunta();
+    }
+
+    function mostrarPregunta() {
+        if (indiceActual >= preguntas.length) {
+            finalizarExamen();
+            return;
+        }
+
+        inicioPreguntaTime = Date.now();
+        tiempoRestante = 65;
+        document.getElementById('progreso').innerText = `Pregunta ${indiceActual + 1} de ${preguntas.length}`;
+        
+        const p = preguntas[indiceActual];
+        document.getElementById('texto-pregunta').innerText = p.q;
+        
+        const contenedorOps = document.getElementById('opciones-container');
+        contenedorOps.innerHTML = '';
+
+        // Mezclar opciones
+        const opciones = [...p.ops].sort(() => Math.random() - 0.5);
+
+        opciones.forEach(op => {
+            const btn = document.createElement('button');
+            btn.className = 'opcion-btn';
+            btn.innerText = op;
+            btn.onclick = () => seleccionarOpcion(btn);
+            contenedorOps.appendChild(btn);
+        });
+
+        iniciarTimer();
+    }
+
+    function seleccionarOpcion(btn) {
+        document.querySelectorAll('.opcion-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+    }
+
+    function iniciarTimer() {
+        clearInterval(timerId);
+        document.getElementById('timer').innerText = `Tiempo: ${tiempoRestante}s`;
+        
+        timerId = setInterval(() => {
+            tiempoRestante--;
+            document.getElementById('timer').innerText = `Tiempo: ${tiempoRestante}s`;
+            if (tiempoRestante <= 0) {
+                procesarSiguiente();
+            }
+        }, 1000);
+    }
+
+    function procesarSiguiente() {
+        clearInterval(timerId);
+        const seleccionada = document.querySelector('.opcion-btn.selected');
+        const respuestaTexto = seleccionada ? seleccionada.innerText : "Sin respuesta";
+        const tiempoUsado = Math.floor((Date.now() - inicioPreguntaTime) / 1000);
+
+        respuestasAlumno.push({
+            pregunta: preguntas[indiceActual].q,
+            correcta: preguntas[indiceActual].a,
+            alumno: respuestaTexto,
+            tiempo: tiempoUsado
+        });
+
+        indiceActual++;
+        mostrarPregunta();
+    }
+
+    function finalizarExamen() {
+        document.getElementById('exam-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        const nombre = document.getElementById('nombre-alumno').value;
+        const cuenta = document.getElementById('num-cuenta').value;
+        const tiempoTotalSeg = Math.floor((Date.now() - inicioExamenTime) / 1000);
+        
+        let aciertos = 0;
+        respuestasAlumno.forEach(r => {
+            if (r.alumno === r.correcta) aciertos++;
+        });
+
+        const calificacion = (aciertos / preguntas.length * 10).toFixed(1);
+
+        document.getElementById('info-final').innerHTML = `
+            <strong>Nombre:</strong> ${nombre}<br>
+            <strong>Cuenta:</strong> ${cuenta}<br>
+            <strong>Tiempo Total:</strong> ${Math.floor(tiempoTotalSeg / 60)} min ${tiempoTotalSeg % 60} seg<br>
+            <strong>Calificación:</strong> <span style="font-size: 24px; color: var(--verde-unam)">${calificacion} / 10</span>
+        `;
+
+        const lista = document.getElementById('lista-resultados');
+        respuestasAlumno.forEach((r, i) => {
+            const div = document.createElement('div');
+            const esCorrecto = r.alumno === r.correcta;
+            div.className = `resultado-item ${esCorrecto ? 'correcto' : 'incorrecto'}`;
+            div.innerHTML = `
+                <strong>${i + 1}. ${r.pregunta}</strong><br>
+                Tu respuesta: ${r.alumno} | Tiempo: ${r.tiempo}s<br>
+                ${!esCorrecto ? `<strong>Correcta: ${r.correcta}</strong>` : ''}
+            `;
+            lista.appendChild(div);
+        });
+    }
+
+    function descargarTXT() {
+        const nombre = document.getElementById('nombre-alumno').value;
+        const cuenta = document.getElementById('num-cuenta').value;
+        let contenido = `RESULTADOS EXAMEN GEOGRAFÍA\n`;
+        contenido += `Alumno: ${nombre}\nCuenta: ${cuenta}\n\n`;
+        
+        respuestasAlumno.forEach((r, i) => {
+            contenido += `${i + 1}. ${r.pregunta}\n`;
+            contenido += `   Respuesta Alumno: ${r.alumno}\n`;
+            contenido += `   Respuesta Correcta: ${r.correcta}\n`;
+            contenido += `   Tiempo: ${r.tiempo}s\n\n`;
+        });
+
+        const blob = new Blob([contenido], { type: 'text/plain' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `Resultado_${nombre.replace(/ /g, '_')}.txt`;
+        link.click();
+    }
+</script>
+
+</body>
+</html>
